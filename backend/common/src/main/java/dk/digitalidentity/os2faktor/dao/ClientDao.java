@@ -18,6 +18,8 @@ public interface ClientDao extends JpaRepository<Client, String> {
 	Client findByApiKey(String apiKey);
 
 	Client findByYubikeyUid(String uid);
+
+	List<Client> findByImprivataIdAndDisabledFalse(String imprivataId);
 	
 	List<Client> findByNotificationKey(String notificationKey);
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin id="cordova-plugin-secure-screen" version="1.0.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
+  <name>Secure Screen Plugin</name>
+  <description>Block screenshots and the app switcher preview (Android FLAG_SECURE) while sensitive content is shown.</description>
+  <license>MIT</license>
+  <keywords>android, flag_secure, screenshot</keywords>
+
+  <engines>
+    <engine name="cordova-android" version=">=10.0.0" />
+  </engines>
+
+  <!-- Android only, window.SecureScreen is undefined on other platforms -->
+  <platform name="android">
+    <js-module name="SecureScreen" src="www/secureScreen.js">
+      <clobbers target="SecureScreen" />
+    </js-module>
+
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="SecureScreenPlugin">
+        <param name="android-package" value="dk.digitalidentity.securescreen.SecureScreenPlugin" />
+      </feature>
+    </config-file>
+
+    <source-file src="src/android/dk/digitalidentity/securescreen/SecureScreenPlugin.java" target-dir="src/dk/digitalidentity/securescreen" />
+  </platform>
+</plugin>

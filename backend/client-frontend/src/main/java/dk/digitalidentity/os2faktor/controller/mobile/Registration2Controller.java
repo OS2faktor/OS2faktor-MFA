@@ -163,6 +163,7 @@ public class Registration2Controller extends BaseController {
 						for (Client existingClient : existingClients) {
 							// TODO: should probably add the DisabledFalse flag to the query instead for better performance
 							if (!existingClient.isDisabled()) {
+								log.info("Disabling client " + existingClient.getDeviceId() + " because it has same notificationKey as " + client.getDeviceId());
 								existingClient.setDisabled(true);
 								clientService.save(existingClient);
 							}

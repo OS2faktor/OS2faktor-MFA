@@ -294,7 +294,7 @@ function BackendService() {
       success: function() {
         logService.logg("bruger afviste login");
       },
-      error: function() {
+      error: function(jqXHR) {
         logService.logg("rejectChallengeError: " + JSON.stringify(jqXHR));
       }
     });

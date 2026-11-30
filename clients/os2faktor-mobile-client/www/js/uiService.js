@@ -4,6 +4,8 @@
 function UIService() {
   var loggedIn = false;
   var loggedInTimestamp = 0;
+  var startupStatusPending = false;
+  var biometricsDeferred = false;
 
   this.checkLogin = function() {
     var pincodeSet = dbService.isSet('isPinCodeRegistered');
@@ -40,6 +42,9 @@ function UIService() {
   this.logout = function() {
     loggedIn = false;
     loggedInTimestamp = 0;
+
+    // hide the menu, which would otherwise still be open after logging in again
+    $('#navbar').collapse('hide');
 
     // should dump the user on the pincode page
     uiService.update();
@@ -165,25 +170,33 @@ function UIService() {
       if (!deviceId) {
         $("#footer").text("Denne enhed er ikke aktiveret");
 
-        $('#reg-name').val('');
-        $('#reg-name-btn').prop('disabled', true);
+        if (totpUiService.isRemoteDeletePending()) {
+          $('#box-totp-delete-failed').show();
+        }
+        else {
+          $('#reg-name').val('');
+          $('#reg-name-btn').prop('disabled', true);
 
-        $('#box-register').show();
-        window.setTimeout(function() {
-          // need to wait until at least the loading screen is gone after 250 ms
-          $('#reg-name').focus();
-          $('#reg-name').trigger('click');
-        }, 1000);
+          $('#box-register').show();
+          window.setTimeout(function() {
+            // need to wait until at least the loading screen is gone after 250 ms
+            $('#reg-name').focus();
+            $('#reg-name').trigger('click');
+          }, 1000);
+        }
 
         $("#nemIdRegisterMenuItem").hide();
         $("#pinCodeRegisterMenuItem").hide();
         $("#pinCodeChangeMenuItem").hide();
         $("#selfServiceMenuItem").hide();
+        $(".totpMenuItem").hide();
+        $("#logoutMenuItem").hide();
       }
       else {
         $("#footer").text("2-faktor ID: " + deviceId);
 
         $('#box-scan').show();
+        totpUiService.showMain();
         scannerService.resume();
 
         if (enrolled) {
@@ -198,12 +211,12 @@ function UIService() {
         if (pincodeSet) {
           $('#pinCodeRegisterMenuItem').hide();
           $("#pinCodeChangeMenuItem").show();
-          $('#btn-logout').show();
+          $('#logoutMenuItem').show();
         }
         else {
           $('#pinCodeRegisterMenuItem').show();
           $("#pinCodeChangeMenuItem").hide();
-          $('#btn-logout').hide();
+          $('#logoutMenuItem').hide();
         }
       }
     }
@@ -213,11 +226,43 @@ function UIService() {
       elemToShow.show();
   
       if (showBiometricsLogin) {
-        biometricService.start();
+        uiService.promptBiometrics();
       }	  
     }, 250);
   }
   
+  // asks for the fingerprint on the login page, except when it would be pointless: while offline (the
+  // offline page takes over), or before the startup status check has confirmed that the device still exists
+  this.promptBiometrics = function() {
+    if (navigator.connection && navigator.connection.type === Connection.NONE) {
+      return;
+    }
+
+    if (startupStatusPending) {
+      biometricsDeferred = true;
+      return;
+    }
+
+    biometricService.start();
+  }
+
+  this.startupStatusStarted = function() {
+    startupStatusPending = true;
+  }
+
+  this.startupStatusDone = function() {
+    startupStatusPending = false;
+
+    if (biometricsDeferred) {
+      biometricsDeferred = false;
+
+      // the status may have changed the page (device deleted or blocked)
+      if ($('#pinlogin').is(':visible')) {
+        uiService.promptBiometrics();
+      }
+    }
+  }
+
   this.hideBoxes = function() {
     $('#box-scan').hide();
     $('#box-register').hide();
@@ -225,11 +270,20 @@ function UIService() {
     $('#box-reset').hide();
     $('#box-challenge').hide();
     $('#box-challenge-passwordless').hide();
+    $('#box-totp-add').hide();
+    $('#box-totp-export-auth').hide();
+    $('#box-totp-export').hide();
+    $('#box-totp-delete-failed').hide();
+
+    totpUiService.onHide();
   }
   
+  // the challenge boxes are overlays on top of the current page, which stays visible behind them
   this.openChallengeWindow = function(challenge, serverName, challengeUuid, tts) {
     scannerService.pause();
-    uiService.hideBoxes();
+    $('#box-challenge').hide();
+    $('#box-challenge-passwordless').hide();
+    $('#navbar').collapse('hide');
 
     if (challenge && challenge.length == 2) {
         $('#ch-challengeUuid-passwordless').text(challengeUuid);
@@ -287,6 +341,7 @@ function UIService() {
   this.openResetWindow = function() {
     scannerService.pause();
     uiService.hideBoxes();
+    totpUiService.prepareResetChoice('#box-reset');
     $('#box-reset').show();
     $('#navbar').collapse('hide');
   }
@@ -294,7 +349,13 @@ function UIService() {
   this.openResetWindowForgotPin = function() {
     scannerService.pause();
     $('#enterPin').hide();
+    totpUiService.prepareResetChoice('#box-forgot-pin');
     $('#box-forgot-pin').show();
+  }
+
+  // boxSelector is the reset box with the choice of keeping or deleting the TOTP codes
+  this.resetDevice = function(boxSelector) {
+    totpUiService.resetWithChoice(boxSelector, backendService.reset);
   }
   
   // name is null if pin is set outside the registration flow

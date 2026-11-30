@@ -9,6 +9,7 @@
 /// isPin6                 - true if a 6 digit pin is used
 /// pin                    - contains pincode for local validation
 /// biometrics             - true if client has chosen to log in with biometrics
+/// totpDeletePending      - true if the device was deleted centrally and the TOTP codes are not deleted yet
 
 /// DBService
 /// =========
@@ -89,6 +90,11 @@ function DBService() {
     return memDB[key];
   }
 
+  // used by services that need their own tables (null in browserOnly mode)
+  this.getDatabase = function() {
+    return sqlDB;
+  }
+
   this.deleteValue = function(key) {
     memDB[key] = null;
 
@@ -115,6 +121,7 @@ function DBService() {
     dbService.deleteValue('isPin6');
     dbService.deleteValue('biometrics');
     dbService.deleteValue('isBlocked');
+    // deliberately NOT removing TOTP entries
   }
 }
 

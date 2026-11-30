@@ -52,7 +52,7 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="ibox" id="enterPin">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="valignbox">
                                     <div class="pinbox-holder">
                                         <div class="pinbox rounded-circle"><div class="pinfill pin4-pinfill pin6-pinfill rounded-circle"></div></div>
@@ -103,7 +103,7 @@
 
 			<!-- reset -->
                         <div class="ibox" id="box-forgot-pin" style="display: none;">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="panel panel-primary" style="margin-top: 30%;">
                                     <div class="panel-heading" style="font-weight: bold;">
                                         Nulstil 2-faktor enhed
@@ -120,8 +120,17 @@
                                         Er du sikker på at du vil nulstille denne 2-faktor enhed?
                                         </p>
 
+                                        <div class="totp-reset-choice" style="display: none;">
+                                            <div class="alert alert-danger">
+                                                <strong>Du har <span class="totp-count"></span> på denne enhed. De bliver slettet, når enheden nulstilles.</strong>
+                                                TOTP-koderne er kun gemt på denne telefon og kan ikke gendannes, så du kan miste adgangen til
+                                                de tjenester, du bruger dem til. Kan du huske din pinkode, så log ind og nulstil i stedet
+                                                via menuen, hvor du kan vælge at beholde dem.
+                                            </div>
+                                        </div>
+
                                         <div style="width: 100%; text-align: center;">
-                                            <button type="button" onclick="backendService.reset();" class="btn btn-lg btn-primary" style="width: 45%;">Ja</button>
+                                            <button type="button" onclick="uiService.resetDevice('#box-forgot-pin');" class="btn btn-lg btn-primary" style="width: 45%;">Ja</button>
                                             <button type="button" onclick="uiService.update();" class="btn btn-lg btn-default" style="width: 45%; margin-left: 10px;">Nej</button>
                                         </div>
                                     </div>
@@ -173,6 +182,22 @@
                             <li id="selfServiceMenuItem">
                                 <a role="button" onclick="uiService.openSelfServiceWindow();"><i class="fa fa-users"></i>&nbsp; Administration af enheder</a>
                             </li>
+
+                            <li class="totpMenuItem">
+                                <a role="button" onclick="totpUiService.openAdd();"><i class="fa fa-plus"></i>&nbsp; Tilføj TOTP-kode</a>
+                            </li>
+
+                            <li class="totpMenuItem">
+                                <a role="button" onclick="totpUiService.scanImport();"><i class="fa fa-qrcode"></i>&nbsp; Importer TOTP-koder</a>
+                            </li>
+
+                            <li class="totpMenuItem">
+                                <a role="button" onclick="totpUiService.openExport();"><i class="fa fa-share-square-o"></i>&nbsp; Eksporter TOTP-koder</a>
+                            </li>
+
+                            <li id="logoutMenuItem" style="display: none;">
+                                <a role="button" onclick="logout();"><i class="fa fa-sign-out"></i>&nbsp; Log ud</a>
+                            </li>
                         </ul>
                     </div>
                 </nav>
@@ -186,8 +211,8 @@
 
                         <!-- scan -->
                         <div class="ibox" id="box-scan">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
-                                <center style="margin-top: 40%;">
+                            <div class="ibox-content main-screen">
+                                <center id="totp-empty" style="margin-top: 40%;">
                                     <h3>Klar til anmodninger</h3>
                                     <p>
                                       Når du vælger at anvende denne 2-faktor enhed til at gennemføre et login på
@@ -195,13 +220,34 @@
                                       den.
                                     </p>
 
-                                    <button id="btn-logout" onclick="logout();" type="button" class="btn btn-lg btn-block btn-primary" style="margin-top: 40px; display: none;">Log ud</button>
+                                    <p id="totp-requires-pin" style="display: none;">
+                                      Vælg en pinkode i menuen for at kunne bruge TOTP-koder.
+                                    </p>
+
+                                    <button type="button" onclick="totpUiService.openAdd();" class="totpMenuItem btn btn-lg btn-block btn-default" style="margin-top: 40px;">Tilføj TOTP-kode</button>
                                 </center>
+
+                                <div id="totp-codes" style="display: none;">
+                                    <div id="totp-list-wrapper">
+                                        <div id="totp-list"></div>
+
+                                        <!-- shown while codes are hidden below the visible part of the list -->
+                                        <div id="totp-more" style="display: none;">
+                                            <button type="button" onclick="totpUiService.scrollDown();" class="btn btn-sm btn-primary totp-more-button">
+                                                <i class="fa fa-chevron-down"></i>&nbsp; <span id="totp-more-text"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <p class="totp-help">
+                                      Tryk på en kode for at kopiere den. Hold fingeren på en kode for at slette den.
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
                         <!-- challenge passwordless -->
-                        <div class="ibox" id="box-challenge-passwordless" style="display: none;">
+                        <div class="ibox challenge-overlay" id="box-challenge-passwordless" style="display: none;">
                             <div class="ibox-content" style="min-height: calc(100vh - 120px);">
 
                                 <div class="challengeDialog-passwordless panel panel-primary">
@@ -270,7 +316,7 @@
                         </div>
                         
                         <!-- challenge -->
-                        <div class="ibox" id="box-challenge" style="display: none;">
+                        <div class="ibox challenge-overlay" id="box-challenge" style="display: none;">
                             <div class="ibox-content" style="min-height: calc(100vh - 120px);">
 
                                 <div class="challengeDialog panel panel-primary">
@@ -313,7 +359,7 @@
 
                         <!-- register name -->
                         <div class="ibox" id="box-register" style="display: none;">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                               <p>
                               Din 2-faktor enhed er ikke registreret endnu. For at gennemføre en registrering,
                               skal du gennemføre følgende punkter
@@ -334,7 +380,7 @@
 
                         <!-- register pin -->
                         <div class="ibox" id="box-register-pin" style="display: none;">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="valignbox">
                                     <div class="pinbox-holder">
                                         <div class="pinbox rounded-circle"><div class="pinfill rounded-circle"></div></div>
@@ -381,9 +427,190 @@
                             </div>
                         </div>
 
+                        <!-- add TOTP code -->
+                        <div class="ibox" id="box-totp-add" style="display: none;">
+                            <div class="ibox-content scroll-screen">
+                                <div class="panel panel-primary">
+                                    <div class="panel-heading" style="font-weight: bold;">
+                                        Tilføj TOTP-kode
+                                    </div>
+
+                                    <div class="panel-body">
+                                        <p>
+                                        Scan QR-koden, som tjenesten viser, når du slår 2-faktor login til.
+                                        Du kan også scanne en eksport fra OS2faktor eller Google Authenticator.
+                                        </p>
+
+                                        <button type="button" onclick="totpUiService.scan();" class="btn btn-lg btn-block btn-primary"><i class="fa fa-qrcode"></i>&nbsp; Scan QR-kode</button>
+
+                                        <hr/>
+
+                                        <p>Eller indtast nøglen manuelt, hvis tjenesten viser den:</p>
+
+                                        <form id="totp-add-form" onsubmit="totpUiService.saveManual(); return false;" autocomplete="off">
+                                            <div class="form-group">
+                                                <label for="totp-add-issuer">Udsteder</label>
+                                                <input type="text" id="totp-add-issuer" class="form-control" placeholder="F.eks. navnet på tjenesten">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="totp-add-account">Konto</label>
+                                                <input type="text" id="totp-add-account" class="form-control" placeholder="F.eks. dit brugernavn" autocapitalize="off">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="totp-add-secret">Nøgle</label>
+                                                <input type="text" id="totp-add-secret" class="form-control totp-secret-input" autocapitalize="characters" autocorrect="off" spellcheck="false">
+                                            </div>
+
+                                            <button type="button" id="totp-add-advanced-toggle" onclick="totpUiService.toggleAdvanced();" class="btn btn-link totp-advanced-toggle" aria-expanded="false" aria-controls="totp-add-advanced">
+                                                <i class="fa fa-chevron-right"></i>&nbsp; Avancerede indstillinger
+                                            </button>
+
+                                            <div id="totp-add-advanced" style="display: none;">
+                                                <div class="form-group">
+                                                    <label for="totp-add-algorithm">Algoritme</label>
+                                                    <select id="totp-add-algorithm" class="form-control">
+                                                        <option value="SHA1" selected>SHA1</option>
+                                                        <option value="SHA256">SHA256</option>
+                                                        <option value="SHA512">SHA512</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="totp-add-digits">Antal cifre</label>
+                                                    <select id="totp-add-digits" class="form-control">
+                                                        <option value="6" selected>6</option>
+                                                        <option value="8">8</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="totp-add-period">Interval (sekunder)</label>
+                                                    <input type="number" id="totp-add-period" class="form-control" value="30" min="1" max="300">
+                                                </div>
+                                            </div>
+
+                                            <div id="totpAddErrorMsg" style="color: red; font-weight: bold; margin-bottom: 10px; display: none;"></div>
+
+                                            <div style="width: 100%; text-align: center;">
+                                                <button type="submit" class="btn btn-lg btn-primary" style="width: 45%;">Gem</button>
+                                                <button type="button" onclick="uiService.update();" class="btn btn-lg btn-default" style="width: 45%; margin-left: 10px;">Annuller</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- confirm pin before export -->
+                        <div class="ibox" id="box-totp-export-auth" style="display: none;">
+                            <div class="ibox-content scroll-screen">
+                                <div class="valignbox">
+                                    <div class="pinbox-holder">
+                                        <div class="pinbox rounded-circle"><div class="pinfill pin4-pinfill pin6-pinfill rounded-circle"></div></div>
+                                        <div class="pinbox rounded-circle"><div class="pinfill pin4-pinfill pin6-pinfill rounded-circle"></div></div>
+                                        <div class="pinbox rounded-circle"><div class="pinfill pin4-pinfill pin6-pinfill rounded-circle"></div></div>
+                                        <div class="pinbox rounded-circle"><div class="pinfill pin4-pinfill pin6-pinfill rounded-circle"></div></div>
+                                        <div class="pinbox rounded-circle pin6" style="display: none;"><div class="pinfill pin6-pinfill rounded-circle"></div></div>
+                                        <div class="pinbox rounded-circle pin6" style="display: none;"><div class="pinfill pin6-pinfill rounded-circle"></div></div>
+                                    </div>
+
+                                    <table class="table pin">
+                                            <tr>
+                                                <td style="width: 33%;" onclick="enterPin('1', totpUiService.exportPinEntered);">1</td>
+                                                <td style="width: 34%;" onclick="enterPin('2', totpUiService.exportPinEntered);">2</td>
+                                                <td style="width: 33%;" onclick="enterPin('3', totpUiService.exportPinEntered);">3</td>
+                                            </tr>
+                                            <tr>
+                                                <td onclick="enterPin('4', totpUiService.exportPinEntered);">4</td>
+                                                <td onclick="enterPin('5', totpUiService.exportPinEntered);">5</td>
+                                                <td onclick="enterPin('6', totpUiService.exportPinEntered);">6</td>
+                                            </tr>
+                                            <tr>
+                                                <td onclick="enterPin('7', totpUiService.exportPinEntered);">7</td>
+                                                <td onclick="enterPin('8', totpUiService.exportPinEntered);">8</td>
+                                                <td onclick="enterPin('9', totpUiService.exportPinEntered);">9</td>
+                                            </tr>
+                                            <tr>
+                                                <td><i id="totpExportBioButton" onclick="totpUiService.exportBiometric();" class="material-icons" style="font-size:36px">fingerprint</i></td>
+                                                <td onclick="enterPin('0', totpUiService.exportPinEntered);">0</td>
+                                                <td onclick="enterPin('del', totpUiService.exportPinEntered);"><em class="fa fa-fw fa-arrow-left"></em></td>
+                                            </tr>
+                                    </table>
+
+                                    <div class="pinbox-footer" style="text-align: center; margin-top: 30px;">
+                                        <h4>Bekræft med pinkode</h4>
+                                        <p>
+                                        Indtast din pinkode for at eksportere dine TOTP-koder
+                                        </p>
+
+                                        <div id="totpExportAuthErrorMsg" style="color: red; font-weight: bold; font-size: larger; display: none;">
+                                        </div>
+
+                                        <button type="button" onclick="uiService.update();" class="btn btn-lg btn-default" style="margin-top: 20px;">Annuller</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- export TOTP codes -->
+                        <div class="ibox" id="box-totp-export" style="display: none;">
+                            <div class="ibox-content scroll-screen">
+                                <div class="panel panel-warning">
+                                    <div class="panel-heading" style="font-weight: bold;">
+                                        Eksporter TOTP-koder
+                                    </div>
+
+                                    <div class="panel-body">
+                                        <div class="alert alert-danger">
+                                            <strong>Vis ikke disse QR-koder til andre, og tag ikke billeder af dem.</strong>
+                                            Alle, der scanner dem, kan danne dine koder.
+                                        </div>
+
+                                        <p>
+                                        Scan QR-koderne på den nye telefon med "Importer TOTP-koder" i OS2faktor,
+                                        eller med "Overfør konti" i Google Authenticator.
+                                        </p>
+
+                                        <div id="totp-export-excluded" class="alert alert-info" style="display: none;"></div>
+
+                                        <div id="totp-export-qr"></div>
+                                        <div id="totp-export-page"></div>
+
+                                        <div id="totp-export-nav" style="width: 100%; text-align: center; margin-top: 10px;">
+                                            <button type="button" id="totp-export-prev" onclick="totpUiService.exportPage(-1);" class="btn btn-lg btn-default" style="width: 45%;">Forrige</button>
+                                            <button type="button" id="totp-export-next" onclick="totpUiService.exportPage(1);" class="btn btn-lg btn-primary" style="width: 45%; margin-left: 10px;">Næste</button>
+                                        </div>
+
+                                        <p class="totp-help">Skærmen lukker automatisk efter 2 minutter.</p>
+
+                                        <button type="button" onclick="uiService.update();" class="btn btn-lg btn-block btn-default">Luk</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ibox" id="box-totp-delete-failed" style="display: none;">
+                            <div class="ibox-content scroll-screen">
+                                <div class="panel panel-danger" style="margin-top: 20%;">
+                                    <div class="panel-heading" style="font-weight: bold;">
+                                        Din 2-faktor enhed er slettet
+                                    </div>
+
+                                    <div class="panel-body">
+                                        <p>
+                                        Din 2-faktor enhed er blevet slettet centralt, men TOTP-koderne på enheden kunne ikke
+                                        slettes. Enheden kan først registreres igen, når de er slettet.
+                                        </p>
+
+                                        <div style="width: 100%; text-align: center;">
+                                            <button type="button" onclick="totpUiService.deleteAfterRemoteDelete(uiService.update);" class="btn btn-lg btn-primary" style="width: 45%;">Prøv igen</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- reset -->
                         <div class="ibox" id="box-reset" style="display: none;">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="panel panel-primary" style="margin-top: 30%;">
                                     <div class="panel-heading" style="font-weight: bold;">
                                         Nulstil 2-faktor enhed
@@ -399,8 +626,26 @@
                                         Er du sikker på at du vil nulstille denne 2-faktor enhed?
                                         </p>
 
+                                        <div class="totp-reset-choice" style="display: none;">
+                                            <div class="alert alert-warning">
+                                                <strong>Du har <span class="totp-count"></span> på denne enhed.</strong>
+                                                TOTP-koderne er kun gemt på denne telefon. Hvis du sletter dem, kan de ikke
+                                                gendannes, og du kan miste adgangen til de tjenester, du bruger dem til.
+                                                Du kan eksportere dem først under "Eksporter TOTP-koder" i menuen.
+                                            </div>
+
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="totp-reset-menu" id="totp-reset-menu-keep" value="keep" checked>
+                                                <label class="form-check-label" for="totp-reset-menu-keep">Behold TOTP-koderne. De bliver tilgængelige igen, når enheden er registreret på ny.</label>
+                                            </div>
+                                            <div class="form-check" style="margin-bottom: 15px;">
+                                                <input class="form-check-input" type="radio" name="totp-reset-menu" id="totp-reset-menu-delete" value="delete">
+                                                <label class="form-check-label" for="totp-reset-menu-delete">Slet TOTP-koderne permanent.</label>
+                                            </div>
+                                        </div>
+
                                         <div style="width: 100%; text-align: center;">
-                                            <button type="button" onclick="backendService.reset();" class="btn btn-lg btn-primary" style="width: 45%;">Ja</button>
+                                            <button type="button" onclick="uiService.resetDevice('#box-reset');" class="btn btn-lg btn-primary" style="width: 45%;">Ja</button>
                                             <button type="button" onclick="uiService.update();" class="btn btn-lg btn-default" style="width: 45%; margin-left: 10px;">Nej</button>
                                         </div>
                                     </div>
@@ -434,7 +679,7 @@
                     <div class="col-lg-12">
                         <!-- blocked message -->
                         <div class="ibox" id="box-blocked">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="panel panel-primary" style="margin-top: 30%;">
                                     <div class="panel-heading" style="font-weight: bold;">
                                         Din 2-faktor enhed er blokeret
@@ -458,7 +703,7 @@
 
                         <!-- reset -->
                         <div class="ibox" id="box-blocked-reset" style="display: none;">
-                            <div class="ibox-content" style="min-height: calc(100vh - 120px);">
+                            <div class="ibox-content scroll-screen">
                                 <div class="panel panel-warning" style="margin-top: 30%;">
                                     <div class="panel-heading" style="font-weight: bold;">
                                         Nulstil 2-faktor enhed
@@ -474,8 +719,16 @@
                                         Er du sikker på at du vil nulstille denne 2-faktor enhed?
                                         </p>
 
+                                        <div class="totp-reset-choice" style="display: none;">
+                                            <div class="alert alert-danger">
+                                                <strong>Du har <span class="totp-count"></span> på denne enhed. De bliver slettet, når enheden nulstilles.</strong>
+                                                TOTP-koderne er kun gemt på denne telefon og kan ikke gendannes, så du kan miste adgangen til
+                                                de tjenester, du bruger dem til.
+                                            </div>
+                                        </div>
+
                                         <div style="width: 100%; text-align: center;">
-                                            <button type="button" onclick="backendService.reset();" class="btn btn-lg btn-warning" style="width: 45%;">Ja</button>
+                                            <button type="button" onclick="uiService.resetDevice('#box-blocked-reset');" class="btn btn-lg btn-warning" style="width: 45%;">Ja</button>
                                             <button type="button" onclick="cancelReset();" class="btn btn-lg btn-default" style="width: 45%; margin-left: 10px;">Nej</button>
                                         </div>
                                     </div>
@@ -580,6 +833,8 @@
     <script type="text/javascript" src="cordova.js"></script>
     <script type="text/javascript" src="js/connectivity.js"></script>
     <script type="text/javascript" src="js/rotationLock.js"></script>
+    <script type="text/javascript" src="js/safeArea.js"></script>
+    <script type="text/javascript" src="js/layout.js"></script>
 
     <script type="text/javascript" src="js/selfServiceService.js"></script>
     <script type="text/javascript" src="js/nemidService.js"></script>
@@ -590,6 +845,12 @@
     <script type="text/javascript" src="js/logService.js"></script>
     <script type="text/javascript" src="js/pushService.js"></script>
     <script type="text/javascript" src="js/dbService.js"></script>
+    <script type="text/javascript" src="lib/jssha-3.3.2/sha.js"></script>
+    <script type="text/javascript" src="lib/qrcode-generator-2.0.4/qrcode.js"></script>
+    <script type="text/javascript" src="js/totpService.js"></script>
+    <script type="text/javascript" src="js/totpStorage.js"></script>
+    <script type="text/javascript" src="js/qrService.js"></script>
+    <script type="text/javascript" src="js/totpUiService.js"></script>
     <script type="text/javascript" src="js/index.js"></script>
 
     <script type="text/javascript">
@@ -616,6 +877,19 @@
 
           uiService.openSetPinWindow(name);
         });
+
+        // close the menu when the user taps outside it. The tap only closes the menu, so it does not
+        // also hit whatever is below.
+        document.addEventListener('click', function(e) {
+          var navbar = $('#navbar');
+          if (!navbar.hasClass('show') || $(e.target).closest('#navbar, .navbar-toggler').length > 0) {
+            return;
+          }
+
+          e.preventDefault();
+          e.stopPropagation();
+          navbar.collapse('hide');
+        }, true);
       });
 
       function saveBiometric(checkbox) {
@@ -644,6 +918,7 @@
 
       function showReset() {
         $('#box-blocked').hide();
+        totpUiService.prepareResetChoice('#box-blocked-reset');
         $('#box-blocked-reset').show();
       }
 
@@ -698,5 +973,6 @@
         }
       }
     </script>
+    <div id="totp-toast" style="display: none;"></div>
 </body>
 </html>

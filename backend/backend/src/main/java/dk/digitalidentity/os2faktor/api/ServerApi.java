@@ -174,9 +174,9 @@ public class ServerApi {
 	public ResponseEntity<?> authenticateClient(
 					@PathVariable("deviceId") String deviceId,
 					@RequestParam(value = "emitChallenge", defaultValue = "true", required = false) boolean emitChallenge,
-					@RequestParam(value = "passwordless", defaultValue = "false", required = false) boolean passwordless,  // badly named parameter due to historic reasons (new challenge flow)
 					@RequestParam(value = "systemName", required = false) String systemName,
 					@RequestParam(value = "username", required = false) String username) {
+		
 		Client client = clientService.getByDeviceId(deviceId);
 		if (client == null) {
 			return new ResponseEntity<>(HttpStatus.NOT_FOUND);
@@ -200,9 +200,24 @@ public class ServerApi {
 			return new ResponseEntity<>(HttpStatus.FORBIDDEN);
 		}
 
-		if (passwordless && !client.isSupportsChallengeFlow()) {
-			log.warn("Attempting to initiate challenge flow on client that does not support it / clientId = " + client.getDeviceId() + " / serverId = " + server.getId());
-			return new ResponseEntity<>("Client does not support challenge flow", HttpStatus.BAD_REQUEST);
+		// new default, no longer supplied as parameter (yes, the parameter should be called challengeFlow, but for historic reasons,
+		// it is called passwordless, as that is what the DB column is called in the notifications table (so refactor that as well,
+		// if we need to change this at some point)
+		boolean passwordless = true;
+
+		// for servers where we never emit a challenge, disable it to make sure (usually RADIUS/VPN)
+		if (server.isOmitChallenge()) {
+			emitChallenge = false;
+		}
+
+		// safety-valve: if emitChallenge is false, we CANNOT run in passwordless mode
+		if (emitChallenge == false) {
+			passwordless = false;
+		}
+
+		// safety-valve: if the client does not support passwordless, do not run in passwordless mode
+		if (!client.isSupportsChallengeFlow()) {
+			passwordless = false;
 		}
 
 		if (systemName != null && systemName.isBlank()) {
@@ -211,7 +226,7 @@ public class ServerApi {
 		if (username != null && username.isBlank()) {
 			username = null;
 		}
-
+		
 		Notification subscriptionInfo = new Notification();
 		subscriptionInfo.setSubscriptionKey(idGenerator.generateUuid());
 		subscriptionInfo.setPollingKey(idGenerator.generateUuid());
@@ -258,11 +273,21 @@ public class ServerApi {
 				subscriptionInfo.setClientNotified(true);
 				subscriptionInfo.setSentTimestamp(new Date());
 				PushStatus status = notificationService.publish("Login forsøg", client.getNotificationKey());
+				
+				// do not disable client, just set not-notified
 				if (status.equals(PushStatus.DISABLED)) {
+					subscriptionInfo.setClientNotified(false);
+					subscriptionInfo.setSentTimestamp(null);
+					log.warn("Could not send push notification to " + client.getDeviceId() + ", because push endpoint is disabled");
+
+					/*
+					log.info("Disabling client " + client.getDeviceId() + " push endpoint is disabled");
+
 					client.setDisabled(true);
 					clientService.save(client);
 
 					return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+					 */
 				}
 			}
 		}
@@ -272,6 +297,9 @@ public class ServerApi {
 		}
 		else if (client.getType().equals(ClientType.TOTP) || client.getType().equals(ClientType.TOTPH)) {
 			subscriptionInfo.setRedirectUrl(frontendBaseUrl + "/mfalogin/authenticator/" + subscriptionInfo.getPollingKey());
+		}
+		else if (client.getType().equals(ClientType.IMPRIVATA)) {
+			subscriptionInfo.setRedirectUrl(frontendBaseUrl + "/mfalogin/imprivata/" + subscriptionInfo.getPollingKey());
 		}
 
 		subscriptionInfoDao.save(subscriptionInfo);

@@ -9,7 +9,8 @@ public enum ClientType {
 	YUBIKEY("html.enum.clienttype.yubikey"),
 	TOTP("html.enum.clienttype.totp"),
 	TOTPH("html.enum.clienttype.totph"),
-	FIREFOX("html.enum.clienttype.firefox");
+	FIREFOX("html.enum.clienttype.firefox"),
+	IMPRIVATA("html.enum.clienttype.imprivata");
 	
 	private String message;
 	

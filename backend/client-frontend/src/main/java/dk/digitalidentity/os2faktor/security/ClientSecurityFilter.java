@@ -18,6 +18,7 @@ public class ClientSecurityFilter implements Filter {
 	public static final String SESSION_ERROR = "SESSION_ERROR";
 	public static final String SESSION_CLIENT = "SESSION_CLIENT";
 	public static final String SESSION_USER = "SESSION_USER";
+	public static final String SESSION_SSN = "SESSION_SSN";
 	public static final String SESSION_ROLE = "SESSION_ROLE";
 	public static final String SESSION_DEVICE_ID = "SESSION_DEVICE_ID";
 	public static final String SESSION_TYPE = "SESSION_TYPE";

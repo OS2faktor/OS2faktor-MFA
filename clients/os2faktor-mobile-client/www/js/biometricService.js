@@ -4,6 +4,7 @@
 function BiometricService() {
   var loggedIn = false;
   var loggedInTimestamp = 0;
+  var prompting = false;
 
   this.init = function() {
     var optionalParams = {
@@ -17,6 +18,12 @@ function BiometricService() {
   }
   
   this.start = function() {
+    // the login page may ask more than once, e.g. when the startup status check updates the page
+    if (prompting) {
+      return;
+    }
+    prompting = true;
+
     Fingerprint.show({
       description: "Log ind i OS2faktor"
     }, biometricService.successCallback, biometricService.errorCallback);
@@ -37,11 +44,13 @@ function BiometricService() {
   }
   
   this.errorCallback = function(error) {
+    prompting = false;
     logService.logg("Biometri er ikke godkendt " + error.message);
     uiService.bioLogin(false);
   }
   
   this.successCallback = function() {
+    prompting = false;
     logService.logg("Biometri er godkendt");
     dbService.setValue("biometrics", true);
     $("#biometricCheckbox").prop("checked", true);

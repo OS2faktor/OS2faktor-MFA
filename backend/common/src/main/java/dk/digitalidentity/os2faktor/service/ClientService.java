@@ -26,6 +26,10 @@ public class ClientService {
 	public Client getByYubikeyUid(String uid) {
 		return clientDao.findByYubikeyUid(uid);
 	}
+
+	public List<Client> getActiveByImprivataId(String imprivataId) {
+		return clientDao.findByImprivataIdAndDisabledFalse(imprivataId);
+	}
 	
 	public Client save(Client client) {
 		return clientDao.save(client);

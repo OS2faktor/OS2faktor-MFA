@@ -1,0 +1,21 @@
+{
+  "name": "cordova-plugin-secure-screen",
+  "version": "1.0.0",
+  "description": "Block screenshots and the app switcher preview (Android FLAG_SECURE) while sensitive content is shown.",
+  "main": "www/secureScreen.js",
+  "author": "psu@digital-identity.dk",
+  "license": "MIT",
+  "keywords": [
+    "cordova",
+    "plugin",
+    "android",
+    "flag_secure",
+    "screenshot"
+  ],
+  "cordova": {
+    "id": "cordova-plugin-secure-screen",
+    "platforms": [
+      "android"
+    ]
+  }
+}

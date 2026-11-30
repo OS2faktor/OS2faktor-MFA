@@ -161,6 +161,8 @@ public class ClientApiV2 {
 						List<Client> existingClients = clientService.getByNotificationKey(notificationKey);
 						for (Client existingClient : existingClients) {
 							if (!existingClient.isDisabled()) {
+								log.info("Disabling client (1st location) " + existingClient.getDeviceId() + " because it has same notificationKey as " + client.getDeviceId());
+
 								existingClient.setDisabled(true);
 								clientService.save(existingClient);
 							}
@@ -399,6 +401,8 @@ public class ClientApiV2 {
 						List<Client> existingClients = clientService.getByNotificationKey(notificationKey);
 						for (Client existingClient : existingClients) {
 							if (!existingClient.isDisabled()) {
+								log.info("Disabling client (2nd location) " + existingClient.getDeviceId() + " because it has same notificationKey as " + client.getDeviceId());
+
 								existingClient.setDisabled(true);
 								clientService.save(existingClient);
 							}

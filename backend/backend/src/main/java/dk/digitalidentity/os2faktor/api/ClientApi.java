@@ -96,6 +96,10 @@ public class ClientApi {
 			
 			// on updated version, check to see if new features are enabled
 			if (StringUtils.hasLength(clientVersion) && !Objects.equals(clientVersion, client.getClientVersion())) {
+				client.setClientVersion(clientVersion);
+			}
+
+			if (!client.isPasswordless() || !client.isSupportsChallengeFlow()) {
 				switch (client.getType()) {
 					case IOS:
 					case ANDROID:
@@ -113,8 +117,6 @@ public class ClientApi {
 					default:
 						break;
 				}
-
-				client.setClientVersion(clientVersion);
 			}
 			
 			if (client.isLocked()) {
@@ -218,6 +220,8 @@ public class ClientApi {
 		if (client == null) {
 			return ResponseEntity.badRequest().build();
 		}
+
+		log.info("Disabling client " + client.getDeviceId() + " because user requested it");
 
 		client.setDisabled(true);
 		clientService.save(client);

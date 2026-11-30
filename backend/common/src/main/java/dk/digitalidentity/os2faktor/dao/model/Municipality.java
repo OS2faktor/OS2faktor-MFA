@@ -41,6 +41,17 @@ public class Municipality {
 	@Column
 	private String name;
 
+	// Imprivata OIDC settings
+	@Column
+	private String imprivataIssuerUri;
+
+	@Column
+	private String imprivataClientId;
+
+	@JsonIgnore
+	@Column
+	private String imprivataClientSecret;
+
 	@OneToMany(fetch = FetchType.EAGER, mappedBy = "municipality", orphanRemoval = true, cascade = CascadeType.ALL)
 	private List<Server> servers;
 }

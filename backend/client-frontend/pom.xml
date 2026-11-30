@@ -54,6 +54,11 @@
         </dependency>
 
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-client</artifactId>
+		</dependency>
+
+		<dependency>
 			<groupId>dk.digitalidentity.os2faktor</groupId>
 			<artifactId>os2faktor-common</artifactId>
 			<version>1.0.0</version>
@@ -62,7 +67,7 @@
 		<dependency>
 			<groupId>dk.digitalidentity</groupId>
 			<artifactId>saml-module</artifactId>
-			<version>5.1.8</version>
+			<version>5.1.9</version>
 		</dependency>
 
 		<dependency>

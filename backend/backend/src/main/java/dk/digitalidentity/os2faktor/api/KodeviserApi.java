@@ -100,6 +100,8 @@ public class KodeviserApi {
 						// Disable the client
 						Client client = clientService.getByDeviceId(token.getClientDeviceId());
 						if (client != null) {
+							log.info("Disabling client " + client.getDeviceId() + " because user requested it");
+
 							client.setDisabled(true);
 							clientService.save(client);
 						}

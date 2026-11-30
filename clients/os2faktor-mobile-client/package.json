@@ -5,7 +5,7 @@
   "description": "OS2faktor er en kommunal 2-faktor login løsning, der anvende af kommunale medarbejdere.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js"
   },
   "author": "Digital Identity",
   "license": "MPL 2.0",
@@ -33,7 +33,11 @@
         "ANDROID_HOST": " ",
         "ANDROID_PATHPREFIX": "/"
       },
-      "cordova-plugin-insets": {}
+      "cordova-plugin-insets": {},
+      "com.outsystems.plugins.barcode": {
+        "CAMERA_USAGE_DESCRIPTION": "Kameraet bruges til at scanne QR-koder til TOTP-koder"
+      },
+      "cordova-plugin-secure-screen": {}
     },
     "platforms": [
       "ios",
@@ -53,6 +57,7 @@
   },
   "devDependencies": {
     "@havesource/cordova-plugin-push": "^5.0.5",
+    "com.outsystems.plugins.barcode": "github:OutSystems/cordova-outsystems-barcode#2.2.0",
     "cordova-android": "^13.0.0",
     "cordova-ios": "^7.1.1",
     "cordova-plugin-add-swift-support": "^2.0.2",
@@ -60,6 +65,7 @@
     "cordova-plugin-customurlscheme": "^5.0.2",
     "cordova-plugin-fingerprint-aio": "^5.0.3",
     "cordova-plugin-insets": "file:cordova-plugin-insets",
-    "cordova-plugin-screensize": "^1.3.1"
+    "cordova-plugin-screensize": "^1.3.1",
+    "cordova-plugin-secure-screen": "file:cordova-plugin-secure-screen"
   }
 }

@@ -98,7 +98,7 @@ public class LoginApiController {
 			return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
 		}
 		
-		if (!"yubikey".equals(type) && !"authenticator".equals(type) && !"kodeviser".equals(type)) {
+		if (!"yubikey".equals(type) && !"authenticator".equals(type) && !"kodeviser".equals(type) && !"imprivata".equals(type)) {
 			return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 		}
 
@@ -161,6 +161,8 @@ public class LoginApiController {
 		if (client == null) {
 			return ResponseEntity.badRequest().build();
 		}
+
+		log.info("Disabling client " + client.getDeviceId() + " because user requested it");
 
 		client.setDisabled(true);
 		clientService.save(client);

@@ -203,7 +203,7 @@ public class SocketHandler extends TextWebSocketHandler {
 			clientSession.getSession().sendMessage(message);
 		}
 		catch (IOException e) {
-			log.error("Error occured while sending message through WebSocket: " + e.getMessage());
+			log.warn("Error occured while sending message through WebSocket (sendIncorrectPinMessage): " + e.getMessage());
 		}
 	}
 
@@ -261,7 +261,7 @@ public class SocketHandler extends TextWebSocketHandler {
 						}
 					}
 					catch (IOException e) {
-						log.error("Error occured while sending message through WebSocket: " + e.getMessage());
+						log.warn("Error occured while sending message through WebSocket (closeStaleSessions): " + e.getMessage());
 					}
 				}
 			}
@@ -338,7 +338,7 @@ public class SocketHandler extends TextWebSocketHandler {
 				}
 			}
 			catch (IOException e) {
-				log.error("Error occured while sending message through WebSocket: " + e.getMessage());
+				log.warn("Error occured while sending message through WebSocket (sendNotification) : " + e.getMessage());
 			}
 		}
 	}
@@ -444,7 +444,7 @@ public class SocketHandler extends TextWebSocketHandler {
 			clientSession.getSession().sendMessage(message);
 		}
 		catch (IOException e) {
-			log.error("Error occured while sending message through WebSocket: " + e.getMessage());
+			log.warn("Error occured while sending message through WebSocket (sendCorrectPinMessage): " + e.getMessage());
 		}
 	}
 }

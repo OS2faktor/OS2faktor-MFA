@@ -19,7 +19,6 @@ import com.yubico.webauthn.AssertionResult;
 
 import dk.digitalidentity.os2faktor.controller.BaseController;
 import dk.digitalidentity.os2faktor.controller.model.LoginPayloadForm;
-import dk.digitalidentity.os2faktor.dao.ClientDao;
 import dk.digitalidentity.os2faktor.dao.NotificationDao;
 import dk.digitalidentity.os2faktor.dao.model.Client;
 import dk.digitalidentity.os2faktor.dao.model.Notification;

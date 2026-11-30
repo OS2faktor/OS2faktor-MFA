@@ -128,6 +128,11 @@ public class Client {
 	@JsonIgnore
 	private String yubikeyAttestation;
 
+	// the users ID in Imprivata, used to lookup the client when authenticating through Imprivata
+	@Column
+	@JsonIgnore
+	private String imprivataId;
+
 	@Column
 	private boolean prime;
 

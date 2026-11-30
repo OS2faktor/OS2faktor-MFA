@@ -5,3 +5,7 @@ android {
         }
     }
 }
+// com.outsystems.plugins.barcode uses Gson but does not declare it
+dependencies {
+    implementation 'com.google.code.gson:gson:2.11.0'
+}

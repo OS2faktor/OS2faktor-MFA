@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import dk.digitalidentity.os2faktor.controller.ControllerUtil.PageTarget;
 import dk.digitalidentity.os2faktor.controller.model.ErrorType;
 import dk.digitalidentity.os2faktor.controller.model.FailedFlow;
-import dk.digitalidentity.os2faktor.dao.model.Client;
 import dk.digitalidentity.os2faktor.dao.model.ExternalLoginSession;
 import dk.digitalidentity.os2faktor.dao.model.User;
 import dk.digitalidentity.os2faktor.dao.model.enums.NSISLevel;
@@ -51,7 +49,7 @@ public class ExternalLoginController {
 			return ControllerUtil.handleError(model, FailedFlow.EXTERNAL_LOGIN, ErrorType.EXTERNAL_SESSION_EXPIRED, "session for supplied key has expired.", PageTarget.DESKTOP);
 		}
 		
-		User user = getOrGenerateUser(externalLoginSession);		
+		User user = userService.getOrGenerateUser(externalLoginSession);		
 		loginUser(request, externalLoginSession, user, redirect);
 		
 		return "redirect:/yubikey";
@@ -68,7 +66,7 @@ public class ExternalLoginController {
 			return ControllerUtil.handleError(model, FailedFlow.EXTERNAL_LOGIN, ErrorType.EXTERNAL_SESSION_EXPIRED, "session for supplied key has expired.", PageTarget.DESKTOP);
 		}
 		
-		User user = getOrGenerateUser(externalLoginSession);		
+		User user = userService.getOrGenerateUser(externalLoginSession);		
 		loginUser(request, externalLoginSession, user, redirect);
 		
 		return "redirect:/authenticator";
@@ -85,7 +83,7 @@ public class ExternalLoginController {
 			return ControllerUtil.handleError(model, FailedFlow.EXTERNAL_LOGIN, ErrorType.EXTERNAL_SESSION_EXPIRED, "session for supplied key has expired.", PageTarget.DESKTOP);
 		}
 		
-		User user = getOrGenerateUser(externalLoginSession);		
+		User user = userService.getOrGenerateUser(externalLoginSession);		
 		loginUser(request, externalLoginSession, user, redirect);
 		
 		return "redirect:/totph";
@@ -119,20 +117,5 @@ public class ExternalLoginController {
 		session.setAttribute(ClientSecurityFilter.SESSION_REDIRECTURL_TTS, LocalDateTime.now());
 		session.setAttribute(ClientSecurityFilter.SESSION_CVR, externalLoginSession.getLoginServiceProvider().getCvr());
 		session.setAttribute(ClientSecurityFilter.SESSION_NSIS_LEVEL, externalLoginSession.getNsisLevel().toString());
-	}
-	
-	private User getOrGenerateUser(ExternalLoginSession externalLoginSession) throws Exception {
-		User user = userService.getByEncryptedAndEncodedSsn(externalLoginSession.getSsn());
-
-		if (user == null) {
-			user = new User();
-			user.setClients(new ArrayList<Client>());
-			user.setPid("external-" + externalLoginSession.getLoginServiceProvider().getCvr() + "-" + UUID.randomUUID().toString());
-			user.setSsn(externalLoginSession.getSsn());
-
-			user = userService.save(user);
-		}
-
-		return user;
 	}
 }

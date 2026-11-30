@@ -20,7 +20,9 @@ import dk.digitalidentity.os2faktor.dao.model.Client;
 import dk.digitalidentity.os2faktor.service.AccessControlService;
 import dk.digitalidentity.os2faktor.service.model.ClientOrUser;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Controller
 public class SelfServiceController extends BaseController {
 	
@@ -106,6 +108,8 @@ public class SelfServiceController extends BaseController {
 
 			return ControllerUtil.handleError(model, FailedFlow.SELF_SERVICE, ErrorType.UNKNOWN_CLIENT, msg.toString(), PageTarget.APP);
 		}
+
+		log.info("Disabling client " + client.getDeviceId() + " because user requested it");
 
 		client.setDisabled(true);
 		clientService.save(client);

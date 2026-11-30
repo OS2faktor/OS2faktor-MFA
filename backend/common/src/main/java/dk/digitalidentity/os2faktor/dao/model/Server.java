@@ -46,4 +46,7 @@ public class Server {
 	
 	@Column
 	private String tlsVersion;
+	
+	@Column
+	private boolean omitChallenge;
 }

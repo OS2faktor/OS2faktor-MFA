@@ -104,6 +104,8 @@ public class DesktopController extends BaseController {
 		User user = userOrLoginPage.user;
 		boolean access = accessControlService.doesAuthenticatedEntityHaveAccessToDeviceId(new ClientOrUser(user), deviceId);
 		if (access) {
+			log.info("Disabling client " + client.getDeviceId() + " because user requested it");
+
 			client.setDisabled(true);
 			clientService.save(client);
 		}

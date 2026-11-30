@@ -1,0 +1,1 @@
+ALTER TABLE servers ADD omit_challenge BOOLEAN NOT NULL DEFAULT 0;
