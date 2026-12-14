@@ -271,6 +271,7 @@ function BackendService() {
       type: 'PUT',
       success: function() {
         logService.logg("bruger godkendte login");
+        uiService.challengeAccepted();
       },
       error: function(jqXHR, textStatus, errorThrown) {
         logService.logg("acceptChallengeError: " + JSON.stringify(jqXHR));

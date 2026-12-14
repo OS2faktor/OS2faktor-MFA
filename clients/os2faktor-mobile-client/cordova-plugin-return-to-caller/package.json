@@ -1,0 +1,19 @@
+{
+  "name": "cordova-plugin-return-to-caller",
+  "version": "1.0.0",
+  "description": "Moves the app's task to the back, so Android shows the app the user came from (Activity.moveTaskToBack).",
+  "main": "www/returnToCaller.js",
+  "license": "MIT",
+  "keywords": [
+    "cordova",
+    "plugin",
+    "android",
+    "movetasktoback"
+  ],
+  "cordova": {
+    "id": "cordova-plugin-return-to-caller",
+    "platforms": [
+      "android"
+    ]
+  }
+}

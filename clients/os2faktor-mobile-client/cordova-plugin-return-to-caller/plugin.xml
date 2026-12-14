@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin id="cordova-plugin-return-to-caller" version="1.0.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
+  <name>Return To Caller Plugin</name>
+  <description>Moves the app's task to the back, so Android shows the app the user came from (Activity.moveTaskToBack).</description>
+  <license>MIT</license>
+  <keywords>android, movetasktoback</keywords>
+
+  <engines>
+    <engine name="cordova-android" version=">=10.0.0" />
+  </engines>
+
+  <!-- Android only, window.ReturnToCaller is undefined on other platforms -->
+  <platform name="android">
+    <js-module name="ReturnToCaller" src="www/returnToCaller.js">
+      <clobbers target="ReturnToCaller" />
+    </js-module>
+
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="ReturnToCallerPlugin">
+        <param name="android-package" value="dk.digitalidentity.returntocaller.ReturnToCallerPlugin" />
+      </feature>
+    </config-file>
+
+    <source-file src="src/android/dk/digitalidentity/returntocaller/ReturnToCallerPlugin.java" target-dir="src/dk/digitalidentity/returntocaller" />
+  </platform>
+</plugin>

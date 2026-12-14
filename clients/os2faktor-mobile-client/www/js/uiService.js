@@ -6,6 +6,10 @@ function UIService() {
   var loggedInTimestamp = 0;
   var startupStatusPending = false;
   var biometricsDeferred = false;
+  // when the app last came to the front; app start counts
+  var focusGainedAt = Date.now();
+  // set when a challenge shows up soon after the app came to the front, i.e. the user opened the app to answer it
+  var returnAfterChallenge = false;
 
   this.checkLogin = function() {
     var pincodeSet = dbService.isSet('isPinCodeRegistered');
@@ -30,6 +34,8 @@ function UIService() {
   }
 
   this.appGotFocus = function() {
+    focusGainedAt = Date.now();
+
     if (uiService.checkLogin()) {
       scannerService.resume();
     }
@@ -281,6 +287,9 @@ function UIService() {
   // the challenge boxes are overlays on top of the current page, which stays visible behind them
   this.openChallengeWindow = function(challenge, serverName, challengeUuid, tts) {
     scannerService.pause();
+
+    // a minute leaves time to unlock the app with the pincode first
+    returnAfterChallenge = (Date.now() - focusGainedAt) < (60 * 1000);
     $('#box-challenge').hide();
     $('#box-challenge-passwordless').hide();
     $('#navbar').collapse('hide');
@@ -334,8 +343,27 @@ function UIService() {
           $('#challengePasswordlessErrorMsg').hide();
 
           uiService.update();
+          uiService.challengeAccepted();
         }
       });
+  }
+
+  // a login started on this phone (an app's login page, a browser) waits in that app until the user gets back
+  // to it, so after an approval the user opened this app for, Android is sent back there. Nothing is opened
+  // and nothing is passed on: it is the same as the user switching back themselves. Android only
+  this.challengeAccepted = function() {
+    if (!returnAfterChallenge || !window.ReturnToCaller) {
+      return;
+    }
+
+    returnAfterChallenge = false;
+
+    // let the challenge box close before leaving
+    setTimeout(function() {
+      ReturnToCaller.moveToBack().catch(function(err) {
+        logService.logg("Kunne ikke vende tilbage til forrige app: " + err);
+      });
+    }, 400);
   }
 
   this.openResetWindow = function() {
