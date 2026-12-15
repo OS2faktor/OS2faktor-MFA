@@ -8,8 +8,7 @@ function UIService() {
   var biometricsDeferred = false;
   // when the app last came to the front; app start counts
   var focusGainedAt = Date.now();
-  // set when a challenge shows up soon after the app came to the front, i.e. the user opened the app to answer it
-  var returnAfterChallenge = false;
+  var activeChallenge = null;
 
   this.checkLogin = function() {
     var pincodeSet = dbService.isSet('isPinCodeRegistered');
@@ -42,6 +41,9 @@ function UIService() {
   }
   
   this.appLostFocus = function() {
+    if (activeChallenge) {
+      activeChallenge.returnAfterApproval = false;
+    }
     scannerService.pause();
   }
   
@@ -288,8 +290,11 @@ function UIService() {
   this.openChallengeWindow = function(challenge, serverName, challengeUuid, tts) {
     scannerService.pause();
 
-    // a minute leaves time to unlock the app with the pincode first
-    returnAfterChallenge = (Date.now() - focusGainedAt) < (60 * 1000);
+    // A new window invalidates earlier callbacks, even if polling returns the same UUID.
+    activeChallenge = {
+      uuid: challengeUuid,
+      returnAfterApproval: (Date.now() - focusGainedAt) < (60 * 1000)
+    };
     $('#box-challenge').hide();
     $('#box-challenge-passwordless').hide();
     $('#navbar').collapse('hide');
@@ -325,9 +330,18 @@ function UIService() {
     }
   }
   
+  this.getActiveChallenge = function(uuid) {
+    return activeChallenge && activeChallenge.uuid === uuid ? activeChallenge : null;
+  }
+
   this.finishPasswordlessChallenge = function(challenge) {
       var challengeUuid = $("#ch-challengeUuid-passwordless").text();
+      var submitted = uiService.getActiveChallenge(challengeUuid);
       backendService.acceptChallengePasswordless(challengeUuid, challenge, function(result) {
+        if (submitted !== activeChallenge) {
+          return;
+        }
+
         if (!result.valid) {
           if (result.locked) {
             $('#challengePasswordlessErrorMsg').text('2-faktor enheden er låst indtil ' + result.lockedUntil);
@@ -343,7 +357,7 @@ function UIService() {
           $('#challengePasswordlessErrorMsg').hide();
 
           uiService.update();
-          uiService.challengeAccepted();
+          uiService.challengeAccepted(submitted);
         }
       });
   }
@@ -351,15 +365,18 @@ function UIService() {
   // a login started on this phone (an app's login page, a browser) waits in that app until the user gets back
   // to it, so after an approval the user opened this app for, Android is sent back there. Nothing is opened
   // and nothing is passed on: it is the same as the user switching back themselves. Android only
-  this.challengeAccepted = function() {
-    if (!returnAfterChallenge || !window.ReturnToCaller) {
+  this.challengeAccepted = function(submitted) {
+    if (!submitted || !submitted.returnAfterApproval || !window.ReturnToCaller) {
       return;
     }
 
-    returnAfterChallenge = false;
-
     // let the challenge box close before leaving
     setTimeout(function() {
+      if (submitted !== activeChallenge || !submitted.returnAfterApproval) {
+        return;
+      }
+
+      submitted.returnAfterApproval = false;
       ReturnToCaller.moveToBack().catch(function(err) {
         logService.logg("Kunne ikke vende tilbage til forrige app: " + err);
       });
