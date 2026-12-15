@@ -17,6 +17,7 @@ cp -R ../res tmp
 cp -R ../www tmp
 cp -R ../cordova-plugin-insets tmp
 cp -R ../cordova-plugin-secure-screen tmp
+cp -R ../cordova-plugin-return-to-caller tmp
 cp run.sh tmp
 cp bundletool-all-1.11.2.jar tmp
 

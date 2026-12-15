@@ -257,6 +257,7 @@ function BackendService() {
   }
 
   this.acceptChallenge = function(challengeUuid) {
+    var submitted = uiService.getActiveChallenge(challengeUuid);
     var apiKey = dbService.getValue('apiKey');
     var deviceId = dbService.getValue('deviceId');
     var pin = dbService.getValue('pin');
@@ -271,6 +272,7 @@ function BackendService() {
       type: 'PUT',
       success: function() {
         logService.logg("bruger godkendte login");
+        uiService.challengeAccepted(submitted);
       },
       error: function(jqXHR, textStatus, errorThrown) {
         logService.logg("acceptChallengeError: " + JSON.stringify(jqXHR));
